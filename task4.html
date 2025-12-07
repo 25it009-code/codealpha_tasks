@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Music Player</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #121212;
+      color: white;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+    }
+
+    .player {
+      background: #1e1e1e;
+      width: 350px;
+      padding: 20px;
+      border-radius: 20px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+      text-align: center;
+    }
+
+    .title {
+      font-size: 20px;
+      font-weight: bold;
+    }
+
+    .artist {
+      font-size: 14px;
+      color: #aaa;
+      margin-bottom: 10px;
+    }
+
+    .time {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: #aaa;
+    }
+
+    .progress-container {
+      background: #333;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    .progress-bar {
+      height: 8px;
+      background: #1db954;
+      width: 0%;
+      border-radius: 5px;
+    }
+
+    .controls {
+      display: flex;
+      justify-content: space-around;
+      margin: 15px 0;
+    }
+
+    button {
+      background: #1db954;
+      border: none;
+      padding: 12px;
+      border-radius: 50%;
+      cursor: pointer;
+      color: black;
+      font-size: 16px;
+      width: 50px;
+      height: 50px;
+    }
+
+    .volume-container {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+    }
+
+    .playlist {
+      margin-top: 20px;
+      max-height: 150px;
+      overflow-y: auto;
+      text-align: left;
+    }
+
+    .song {
+      padding: 8px;
+      cursor: pointer;
+      border-bottom: 1px solid #333;
+    }
+
+    .song:hover {
+      background: #333;
+    }
+
+    .active {
+      background: #1db954;
+      color: black;
+    }
+  </style>
+</head>
+<body>
+
+<div class="player">
+  <div class="title" id="title">Song Title</div>
+  <div class="artist" id="artist">Artist Name</div>
+
+  <div class="progress-container" onclick="setProgress(event)">
+    <div class="progress-bar" id="progress"></div>
+  </div>
+
+  <div class="time">
+    <span id="currentTime">0:00</span>
+    <span id="duration">0:00</span>
+  </div>
+
+  <div class="controls">
+    <button onclick="prevSong()">⏮</button>
+    <button onclick="playPause()">▶</button>
+    <button onclick="nextSong()">⏭</button>
+  </div>
+
+  <div class="volume-container">
+    <span>🔊</span>
+    <input type="range" min="0" max="100" value="50" onchange="setVolume(this.value)">
+  </div>
+
+  <div class="playlist" id="playlist"></div>
+</div>
+
+<script>
+  const songs = [
+    { title: "Sample Song 1", artist: "Artist 1", src: "song1.mp3" },
+    { title: "Sample Song 2", artist: "Artist 2", src: "song2.mp3" },
+    { title: "Sample Song 3", artist: "Artist 3", src: "song3.mp3" }
+  ];
+
+  let currentIndex = 0;
+  let isPlaying = false;
+  const audio = new Audio();
+
+  const titleEl = document.getElementById("title");
+  const artistEl = document.getElementById("artist");
+  const progressEl = document.getElementById("progress");
+  const currentTimeEl = document.getElementById("currentTime");
+  const durationEl = document.getElementById("duration");
+  const playlistEl = document.getElementById("playlist");
+
+  function loadSong(index) {
+    const song = songs[index];
+    titleEl.innerText = song.title;
+    artistEl.innerText = song.artist;
+    audio.src = song.src;
+    highlightActiveSong();
+
+    audio.onloadedmetadata = () => {
+      durationEl.innerText = formatTime(audio.duration);
+    };
+  }
+
+  function playPause() {
+    if (isPlaying) {
+      audio.pause();
+      isPlaying = false;
+    } else {
+      audio.play();
+      isPlaying = true;
+    }
+  }
+
+  function nextSong() {
+    currentIndex = (currentIndex + 1) % songs.length;
+    loadSong(currentIndex);
+    audio.play();
+    isPlaying = true;
+  }
+
+  function prevSong() {
+    currentIndex = (currentIndex - 1 + songs.length) % songs.length;
+    loadSong(currentIndex);
+    audio.play();
+    isPlaying = true;
+  }
+
+  function setProgress(e) {
+    const width = e.currentTarget.clientWidth;
+    const clickX = e.offsetX;
+    const duration = audio.duration;
+    audio.currentTime = (clickX / width) * duration;
+  }
+
+  function setVolume(value) {
+    audio.volume = value / 100;
+  }
+
+  function formatTime(time) {
+    const minutes = Math.floor(time / 60);
+    const seconds = Math.floor(time % 60).toString().padStart(2, "0");
+    return `${minutes}:${seconds}`;
+  }
+
+  audio.addEventListener("timeupdate", () => {
+    const progressPercent = (audio.currentTime / audio.duration) * 100;
+    progressEl.style.width = progressPercent + "%";
+    currentTimeEl.innerText = formatTime(audio.currentTime);
+  });
+
+  audio.addEventListener("ended", () => {
+    nextSong(); // autoplay next song
+  });
+
+  function buildPlaylist() {
+    playlistEl.innerHTML = "";
+    songs.forEach((song, index) => {
+      const div = document.createElement("div");
+      div.className = "song";
+      div.innerText = `${song.title} - ${song.artist}`;
+      div.onclick = () => {
+        currentIndex = index;
+        loadSong(index);
+        audio.play();
+        isPlaying = true;
+      };
+      playlistEl.appendChild(div);
+    });
+  }
+
+  function highlightActiveSong() {
+    const items = document.querySelectorAll(".song");
+    items.forEach((item, index) => {
+      item.classList.toggle("active", index === currentIndex);
+    });
+  }
+
+  // Initialize
+  loadSong(currentIndex);
+  buildPlaylist();
+  audio.volume = 0.5;
+</script>
+
+</body>
+</html>
